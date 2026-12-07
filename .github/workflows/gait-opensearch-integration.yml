@@ -15,6 +15,10 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Produce and verify actual Logstash events
+        env:
+          GAIT_PARSED_OUTPUT: /tmp/gait-parsed.json
+        run: python3 shared/tests/run_gait_logstash_integration.py
       - name: Start isolated OpenSearch
         run: |
           sudo sysctl -w vm.max_map_count=262144
@@ -23,6 +27,8 @@ jobs:
             -e DISABLE_INSTALL_DEMO_CONFIG=true -e OPENSEARCH_JAVA_OPTS="-Xms1g -Xmx1g" \
             opensearchproject/opensearch:3.10.1
       - name: Verify indexed Gait fields
+        env:
+          GAIT_PARSED_OUTPUT: /tmp/gait-parsed.json
         run: python3 shared/tests/run_gait_opensearch_integration.py
       - name: Diagnostics and cleanup
         if: always()
