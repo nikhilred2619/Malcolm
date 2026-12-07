@@ -1,0 +1,19 @@
+name: Malcolm Gait parser regression tests
+on:
+  push:
+    branches: ['ci/gait-regression-575']
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Test TSV layouts and field definitions
+        run: |
+          python3 -m venv /tmp/gait-test-env
+          /tmp/gait-test-env/bin/python -m pip install pytest
+          ruby --version
+          /usr/bin/sed --version
+          /tmp/gait-test-env/bin/python -m pytest -v -rs shared/tests/test_logstash_zeek_gait_tsv.py
