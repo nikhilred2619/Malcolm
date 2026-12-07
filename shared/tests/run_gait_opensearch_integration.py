@@ -30,7 +30,7 @@ for attempt in range(90):
         health = request("GET", "/_cluster/health")
         if health["status"] in ("green", "yellow"):
             break
-    except (URLError, RuntimeError, TimeoutError):
+    except (OSError, RuntimeError, ValueError):
         pass
     time.sleep(2)
 else:
