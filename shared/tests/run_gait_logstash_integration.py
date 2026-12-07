@@ -76,3 +76,5 @@ with tempfile.TemporaryDirectory() as tmp:
             assert cols.get(key) == value, (case, key, cols.get(key), value)
         print("PASS", case)
     print(f"{len(cases)}/{len(cases)} actual Logstash filter cases passed")
+    if os.environ.get("GAIT_PARSED_OUTPUT"):
+        Path(os.environ["GAIT_PARSED_OUTPUT"]).write_text(json.dumps(observed))
