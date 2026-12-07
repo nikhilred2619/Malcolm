@@ -1,0 +1,31 @@
+name: Gait OpenSearch integration
+on:
+  push:
+    branches: ['ci/gait-regression-575']
+    paths:
+      - '.github/workflows/gait-opensearch-integration.yml'
+      - 'shared/tests/run_gait_opensearch_integration.py'
+      - 'shared/tests/test_logstash_zeek_gait_tsv.json'
+      - 'dashboards/templates/composable/component/zeek.json'
+permissions:
+  contents: read
+jobs:
+  opensearch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Start isolated OpenSearch
+        run: |
+          sudo sysctl -w vm.max_map_count=262144
+          docker run -d --name gait-opensearch -p 127.0.0.1:9200:9200 \
+            -e discovery.type=single-node -e DISABLE_SECURITY_PLUGIN=true \
+            -e DISABLE_INSTALL_DEMO_CONFIG=true -e OPENSEARCH_JAVA_OPTS="-Xms1g -Xmx1g" \
+            opensearchproject/opensearch:3.10.1
+      - name: Verify indexed Gait fields
+        run: python3 shared/tests/run_gait_opensearch_integration.py
+      - name: Diagnostics and cleanup
+        if: always()
+        run: |
+          docker logs --tail 100 gait-opensearch || true
+          docker rm -f gait-opensearch || true
