@@ -1,0 +1,19 @@
+name: Gait real Logstash integration
+on:
+  push:
+    branches: ['ci/gait-regression-575']
+    paths:
+      - '.github/workflows/gait-logstash-integration.yml'
+      - 'shared/tests/run_gait_logstash_integration.py'
+      - 'shared/tests/test_logstash_zeek_gait_tsv.json'
+      - 'logstash/pipelines/zeek/**'
+permissions:
+  contents: read
+jobs:
+  actual-logstash:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Exercise actual Malcolm Logstash filters
+        run: python3 shared/tests/run_gait_logstash_integration.py
