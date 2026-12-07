@@ -44,10 +44,10 @@ with tempfile.TemporaryDirectory() as tmp:
         f.chmod(0o644)
     work.chmod(0o755)
     pipeline.chmod(0o755)
-    cmd = ["docker", "run", "--rm", "-i", "--entrypoint", "/usr/share/logstash/bin/logstash",
+    cmd = ["docker", "run", "--rm", "-i", "--user", "logstash", "--entrypoint", "/usr/share/logstash/bin/logstash",
            "-e", "LS_JAVA_OPTS=-Xms512m -Xmx1g", "-v", f"{pipeline}:/test-pipeline:ro",
            "ghcr.io/idaholab/malcolm/logstash-oss:26.12.0",
-           "--path.data", "/tmp/gait-logstash-data", "-f", "/test-pipeline",
+           "--path.data", "/tmp/gait-logstash-data", "--path.logs", "/tmp/gait-logstash-logs", "-f", "/test-pipeline",
            "--pipeline.workers", "1", "--log.level", "error", "--api.enabled", "false"]
     result = subprocess.run(cmd, input="".join(json.dumps(e) + "\n" for e in events),
                             text=True, capture_output=True, timeout=480)
