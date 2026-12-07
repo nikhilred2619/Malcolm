@@ -1,6 +1,7 @@
 """Validate Gait fields against a real OpenSearch index using Malcolm's component template."""
 import json
 import math
+import os
 import time
 from pathlib import Path
 from urllib.request import Request, urlopen
@@ -48,13 +49,20 @@ mapping = request("GET", "/" + INDEX + "/_mapping")[INDEX]["mappings"]["properti
 expected_mapping = component["template"]["mappings"]["properties"]["zeek"]["properties"]
 samples = json.loads((ROOT / "shared/tests/test_logstash_zeek_gait_tsv.json").read_text())
 expected = {}
+parsed = json.loads(Path(os.environ["GAIT_PARSED_OUTPUT"]).read_text()) if os.environ.get("GAIT_PARSED_OUTPUT") else None
+print("Input:", "actual Logstash output" if parsed is not None else "Zeek TSV fixtures")
 for log, modes in samples.items():
     for mode, sample in modes.items():
         row = dict(zip(sample["fields"].split("\t")[1:], sample["row"].split("\t"), strict=True))
         values = {key: row[key] for key in FIELDS[log] if key in row and row[key] not in ("-", "(empty)", "")}
         doc_id = f"{log}-{mode}"
         expected[doc_id] = values
-        request("PUT", f"/{INDEX}/_doc/{doc_id}", {"event": {"dataset": log}, "zeek": {log: values}})
+        actual = values
+        if parsed is not None:
+            cols = parsed[f"{log}/{mode}"]["zeek_cols"]
+            actual = {k: cols[k] for k in FIELDS[log] if cols.get(k) not in (None, "-", "(empty)", "")}
+            assert actual == values, (doc_id, actual, values)
+        request("PUT", f"/{INDEX}/_doc/{doc_id}", {"event": {"dataset": log}, "zeek": {log: actual}})
 request("POST", "/" + INDEX + "/_refresh")
 assert request("GET", "/" + INDEX + "/_count")["count"] == len(expected)
 
